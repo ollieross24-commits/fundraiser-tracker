@@ -1,0 +1,8 @@
+node_modules/
+test-results/
+playwright-report/
+.env*
+# app backups and exports hold sellers' names and money
+fundraiser-backup-*.json
+fundraiser-damaged-data*.txt
+fundraiser-*.csv

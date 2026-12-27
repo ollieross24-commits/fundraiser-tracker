@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Fundraiser tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <header>
+    <h1>Fundraiser tracker</h1>
+    <nav aria-label="Main">
+      <button type="button" data-view="sales" aria-current="page">Sales</button>
+      <button type="button" data-view="money">Money</button>
+      <button type="button" data-view="setup">Setup</button>
+      <button type="button" data-view="summary">Summary</button>
+      <button type="button" data-view="backup">Backup</button>
+    </nav>
+  </header>
+
+  <main>
+    <noscript><p>This app needs JavaScript turned on.</p></noscript>
+
+    <div id="damaged" class="card alert" role="alert" hidden>
+      <h2>Saved data could not be read</h2>
+      <p id="damaged-why"></p>
+      <p>It has not been changed. Download a copy first. To start again, restore a good backup on the Backup page.</p>
+      <button type="button" id="save-backup-damaged">Download the saved data</button>
+    </div>
+
+    <section id="view-sales" class="view">
+      <h2 tabindex="-1">Record a sale</h2>
+      <p class="goal-line"></p>
+      <progress class="goal-bar" aria-label="Money collected toward the goal"></progress>
+      <div id="sample" class="card" hidden>
+        <p>Nothing here yet. Add sellers and items on the Setup page, or try the app with made-up data.</p>
+        <button type="button" id="load-sample">Load sample data</button>
+      </div>
+      <p id="sale-need"></p>
+      <form id="sale-form" novalidate>
+        <label for="sale-seller">Seller</label>
+        <select id="sale-seller" aria-describedby="sale-seller-error"></select>
+        <p id="sale-seller-error" class="field-error" hidden></p>
+        <label for="sale-item">Item</label>
+        <select id="sale-item" aria-describedby="sale-item-error"></select>
+        <p id="sale-item-error" class="field-error" hidden></p>
+        <div class="pair">
+          <div>
+            <label for="sale-qty">Quantity</label>
+            <input id="sale-qty" inputmode="numeric" autocomplete="off" aria-describedby="sale-qty-error">
+          </div>
+          <div>
+            <label for="sale-date">Date of sale</label>
+            <input id="sale-date" type="date" min="2000-01-01" aria-describedby="sale-date-error">
+          </div>
+        </div>
+        <p id="sale-qty-error" class="field-error" hidden></p>
+        <p id="sale-date-error" class="field-error" hidden></p>
+        <p id="sale-preview" aria-live="polite"></p>
+        <button type="submit" class="primary">Add sale</button>
+      </form>
+      <ul id="sale-list" class="list" aria-label="Sales, newest first"></ul>
+    </section>
+
+    <section id="view-money" class="view" hidden>
+      <h2 tabindex="-1">Money collected</h2>
+      <p id="pay-need"></p>
+      <form id="pay-form" novalidate>
+        <label for="pay-seller">Who paid</label>
+        <select id="pay-seller" aria-describedby="pay-seller-error"></select>
+        <p id="pay-seller-error" class="field-error" hidden></p>
+        <p id="pay-owes" aria-live="polite"></p>
+        <div class="pair">
+          <div>
+            <label for="pay-amount">Amount received</label>
+            <input id="pay-amount" inputmode="decimal" autocomplete="off" aria-describedby="pay-amount-error">
+          </div>
+          <div>
+            <label for="pay-date">Date received</label>
+            <input id="pay-date" type="date" min="2000-01-01" aria-describedby="pay-date-error">
+          </div>
+        </div>
+        <p id="pay-amount-error" class="field-error" hidden></p>
+        <p id="pay-date-error" class="field-error" hidden></p>
+        <button type="submit" class="primary">Add payment</button>
+      </form>
+      <ul id="balance-list" class="list" aria-label="What each seller owes"></ul>
+      <h3>Payments</h3>
+      <ul id="pay-list" class="list" aria-label="Payments, newest first"></ul>
+    </section>
+
+    <section id="view-setup" class="view" hidden>
+      <h2 tabindex="-1">Setup</h2>
+      <form id="goal-form" novalidate>
+        <label for="title">Fundraiser name <span class="hint">(optional)</span></label>
+        <input id="title" autocomplete="off" maxlength="60" aria-describedby="title-error">
+        <p id="title-error" class="field-error" hidden></p>
+        <label for="goal">Goal in dollars <span class="hint">(optional)</span></label>
+        <input id="goal" inputmode="decimal" autocomplete="off" aria-describedby="goal-error">
+        <p id="goal-error" class="field-error" hidden></p>
+        <button type="submit">Save name and goal</button>
+      </form>
+
+      <h3>Sellers</h3>
+      <p class="hint">Use first names or initials. Sellers may be children, so do not add surnames or contact details.</p>
+      <form id="seller-form" novalidate>
+        <label for="seller-name">Seller’s first name or initials</label>
+        <input id="seller-name" autocomplete="off" maxlength="60" aria-describedby="seller-name-error">
+        <p id="seller-name-error" class="field-error" hidden></p>
+        <button type="submit" class="primary" id="seller-save">Add seller</button>
+        <button type="button" id="seller-cancel" hidden>Cancel rename</button>
+      </form>
+      <ul id="seller-list" class="list" aria-label="Sellers"></ul>
+
+      <h3>Items for sale</h3>
+      <form id="item-form" novalidate>
+        <label for="item-name">Item name</label>
+        <input id="item-name" autocomplete="off" maxlength="60" aria-describedby="item-name-error">
+        <p id="item-name-error" class="field-error" hidden></p>
+        <label for="item-price">Price in dollars</label>
+        <input id="item-price" inputmode="decimal" autocomplete="off" aria-describedby="item-price-error">
+        <p id="item-price-error" class="field-error" hidden></p>
+        <button type="submit" class="primary" id="item-save">Add item</button>
+        <button type="button" id="item-cancel" hidden>Cancel edit</button>
+      </form>
+      <ul id="item-list" class="list" aria-label="Items"></ul>
+    </section>
+
+    <section id="view-summary" class="view" hidden>
+      <h2 tabindex="-1">Summary</h2>
+      <button type="button" id="print" class="primary wide">Print summary</button>
+      <button type="button" id="csv-sellers" class="wide">Download sellers (CSV)</button>
+      <button type="button" id="csv-records" class="wide">Download all sales and payments (CSV)</button>
+      <article id="record" aria-label="Printable summary"></article>
+    </section>
+
+    <section id="view-backup" class="view" hidden>
+      <h2 tabindex="-1">Backup</h2>
+      <p>Your records are kept only in this browser on this device. Save a backup often. The file holds sellers’ names and money records, so keep it private.</p>
+      <button type="button" id="save-backup" class="primary">Save backup file</button>
+      <label for="restore">Restore from backup</label>
+      <input type="file" id="restore" accept=".json,application/json">
+      <div id="confirm" class="card alert" hidden>
+        <p id="confirm-text"></p>
+        <div class="row">
+          <button type="button" id="confirm-yes" class="primary">Yes, replace it</button>
+          <button type="button" id="confirm-no">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status" class="empty">
+      <p id="status-text" role="status" aria-live="polite"></p>
+      <button type="button" id="undo" hidden>Undo</button>
+    </div>
+  </main>
+</body>
+</html>

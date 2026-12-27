@@ -1,0 +1,17 @@
+{
+  "name": "fundraiser-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline fundraiser tracker: who sold what, money collected, progress to goal",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node test/serve.mjs",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "playwright test --trace off",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
